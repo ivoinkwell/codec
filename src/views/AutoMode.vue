@@ -114,7 +114,7 @@
             </button>
           </div>
         </div>
-        <div class="bg-ctf-bg rounded-lg p-4 border border-ctf-border/50 slide-in-right">
+        <div class="bg-ctf-bg rounded-lg p-4 border border-ctf-border/50 slide-in-right max-h-64 overflow-y-auto">
           <pre class="text-sm text-ctf-text whitespace-pre-wrap break-all font-mono">{{ selectedResult.decoded }}</pre>
         </div>
       </div>
@@ -136,7 +136,7 @@
             {{ chainCopied ? t('auto.copied') : t('auto.copyFinal') }}
           </button>
         </div>
-        <div class="space-y-3">
+        <div class="space-y-3 max-h-64 overflow-y-auto">
           <div
             v-for="(step, index) in chain.steps"
             :key="index"
@@ -156,7 +156,18 @@
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/>
                 </svg>
               </div>
-              <p class="text-sm text-ctf-text truncate">{{ step.output }}</p>
+              <div class="bg-ctf-bg rounded-lg border border-ctf-border/50 overflow-hidden">
+                <div class="flex items-center justify-between px-3 py-1.5 border-b border-ctf-border/30 bg-ctf-bg/50">
+                  <span class="text-xs text-ctf-muted font-mono">{{ step.output.length }} chars</span>
+                  <button
+                    @click.stop="copyStep(step, index)"
+                    class="text-xs text-ctf-muted hover:text-ctf-text transition-colors px-2 py-0.5 rounded hover:bg-ctf-border/50"
+                  >
+                    {{ copiedStepIndex === index ? t('auto.copied') : t('auto.copy') }}
+                  </button>
+                </div>
+                <pre class="p-3 text-xs text-ctf-text whitespace-pre-wrap break-all font-mono max-h-20 overflow-y-auto">{{ step.output }}</pre>
+              </div>
             </div>
           </div>
         </div>
@@ -164,7 +175,7 @@
           <div class="flex items-center space-x-2 mb-2">
             <span class="text-xs font-medium text-ctf-success">{{ t('auto.finalResult') }}</span>
           </div>
-          <div class="bg-ctf-bg rounded-lg p-4 border border-ctf-border/50">
+          <div class="bg-ctf-bg rounded-lg p-4 border border-ctf-border/50 max-h-64 overflow-y-auto">
             <pre class="text-sm text-ctf-text whitespace-pre-wrap break-all font-mono">{{ chain.final }}</pre>
           </div>
         </div>
@@ -178,7 +189,7 @@ import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { detectEncodings, analyzeChain } from '../utils/detector'
 import { useI18n } from '../i18n'
 import { useToast } from '../composables/useToast'
-import type { EncodingResult, EncodingChain } from '../utils/types'
+import type { EncodingResult, EncodingChain, EncodingStep } from '../utils/types'
 
 const { locale, t } = useI18n()
 const { showToast } = useToast()
@@ -189,6 +200,7 @@ const selectedResult = ref<EncodingResult | null>(null)
 const chain = ref<EncodingChain>({ steps: [], final: '' })
 const copied = ref(false)
 const chainCopied = ref(false)
+const copiedStepIndex = ref(-1)
 const isDragging = ref(false)
 const history = ref<string[]>([])
 
@@ -230,6 +242,13 @@ function copyResult() {
     showToast(t('auto.copied'), 'success')
     setTimeout(() => copied.value = false, 2000)
   }
+}
+
+function copyStep(step: EncodingStep, index: number) {
+  navigator.clipboard.writeText(step.output)
+  copiedStepIndex.value = index
+  showToast(t('auto.copied'), 'success')
+  setTimeout(() => copiedStepIndex.value = -1, 2000)
 }
 
 function copyChainResult() {
