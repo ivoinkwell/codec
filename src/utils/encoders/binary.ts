@@ -1,4 +1,5 @@
 import type { Encoder } from '../types'
+import { readabilityScore } from '../helpers'
 
 export const binaryEncoder: Encoder = {
   name: 'Binary',
@@ -21,11 +22,7 @@ export const binaryEncoder: Encoder = {
     if (cleaned.length % 8 !== 0) return 0
     try {
       const decoded = binaryEncoder.decode(input)
-      const readable = decoded.split('').filter(c => {
-        const code = c.charCodeAt(0)
-        return code >= 32 && code <= 126
-      }).length
-      return (readable / decoded.length) * 0.7
+      return readabilityScore(decoded) * 0.7
     } catch {
       return 0
     }
@@ -53,11 +50,7 @@ export const octalEncoder: Encoder = {
     if (!allOctal) return 0
     try {
       const decoded = octalEncoder.decode(input)
-      const readable = decoded.split('').filter(c => {
-        const code = c.charCodeAt(0)
-        return code >= 32 && code <= 126
-      }).length
-      return (readable / decoded.length) * 0.5
+      return readabilityScore(decoded) * 0.5
     } catch {
       return 0
     }

@@ -8,11 +8,16 @@
         </transition>
       </router-view>
     </main>
+    <Toast :message="toastMessage" :type="toastType" />
   </div>
 </template>
 
 <script setup lang="ts">
 import NavBar from './components/NavBar.vue'
+import Toast from './components/Toast.vue'
+import { useToast } from './composables/useToast'
+
+const { toastMessage, toastType } = useToast()
 </script>
 
 <style scoped>

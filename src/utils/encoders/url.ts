@@ -1,4 +1,5 @@
 import type { Encoder } from '../types'
+import { readabilityScore } from '../helpers'
 
 export const urlEncoder: Encoder = {
   name: 'URL Encoding',
@@ -23,11 +24,7 @@ export const urlEncoder: Encoder = {
     if (ratio < 0.1) return 0
     try {
       const decoded = decodeURIComponent(input.replace(/\+/g, ' '))
-      const readable = decoded.split('').filter(c => {
-        const code = c.charCodeAt(0)
-        return code >= 32 && code <= 126
-      }).length
-      return Math.min(0.8, ratio * 2 + (readable / decoded.length) * 0.3)
+      return Math.min(0.8, ratio * 2 + readabilityScore(decoded) * 0.3)
     } catch {
       return 0
     }

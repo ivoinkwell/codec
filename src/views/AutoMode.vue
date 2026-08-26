@@ -11,7 +11,16 @@
       <div class="bg-ctf-card rounded-xl border border-ctf-border p-6 card-hover stagger-item">
         <div class="flex items-center justify-between mb-4">
           <label class="text-sm font-medium text-ctf-text">{{ t('auto.input') }}</label>
-          <div class="flex items-center space-x-2">
+          <div class="flex items-center space-x-3">
+            <span v-if="inputText" class="text-xs text-ctf-muted">{{ inputStats }}</span>
+            <button
+              v-if="history.length > 0"
+              @click="undo"
+              class="px-3 py-1 text-xs bg-ctf-border/50 text-ctf-muted rounded hover:text-ctf-text hover:bg-ctf-border transition-colors"
+              title="Ctrl+Z"
+            >
+              {{ locale === 'en' ? 'Undo' : '撤销' }}
+            </button>
             <button
               @click="clearInput"
               class="px-3 py-1 text-xs text-ctf-muted hover:text-ctf-text transition-colors"
@@ -26,12 +35,26 @@
             </button>
           </div>
         </div>
-        <textarea
-          v-model="inputText"
-          :placeholder="locale === 'en' ? 'Paste your encoded text here...' : '在此粘贴编码文本...'"
-          class="w-full h-48 bg-ctf-bg border border-ctf-border rounded-lg p-4 text-ctf-text placeholder-ctf-muted focus:outline-none focus:border-ctf-primary resize-none font-mono text-sm"
-          @input="handleInput"
-        ></textarea>
+        <div
+          class="relative"
+          @dragover.prevent="isDragging = true"
+          @dragleave.prevent="isDragging = false"
+          @drop.prevent="handleDrop"
+        >
+          <textarea
+            v-model="inputText"
+            :placeholder="locale === 'en' ? 'Paste your encoded text here...' : '在此粘贴编码文本...'"
+            class="w-full h-48 bg-ctf-bg border border-ctf-border rounded-lg p-4 text-ctf-text placeholder-ctf-muted focus:outline-none focus:border-ctf-primary resize-none font-mono text-sm"
+            :class="{ 'border-ctf-primary/50 ring-2 ring-ctf-primary/20': isDragging }"
+            @input="handleInput"
+          ></textarea>
+          <div
+            v-if="isDragging"
+            class="absolute inset-0 bg-ctf-primary/5 border-2 border-dashed border-ctf-primary/30 rounded-lg flex items-center justify-center pointer-events-none"
+          >
+            <span class="text-ctf-primary text-sm font-medium">{{ locale === 'en' ? 'Drop file here' : '拖放文件到此处' }}</span>
+          </div>
+        </div>
       </div>
 
       <div class="bg-ctf-card rounded-xl border border-ctf-border p-6 card-hover stagger-item">
@@ -151,12 +174,14 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { detectEncodings, analyzeChain } from '../utils/detector'
 import { useI18n } from '../i18n'
+import { useToast } from '../composables/useToast'
 import type { EncodingResult, EncodingChain } from '../utils/types'
 
 const { locale, t } = useI18n()
+const { showToast } = useToast()
 
 const inputText = ref('')
 const results = ref<EncodingResult[]>([])
@@ -164,6 +189,15 @@ const selectedResult = ref<EncodingResult | null>(null)
 const chain = ref<EncodingChain>({ steps: [], final: '' })
 const copied = ref(false)
 const chainCopied = ref(false)
+const isDragging = ref(false)
+const history = ref<string[]>([])
+
+const inputStats = computed(() => {
+  if (!inputText.value) return ''
+  const chars = inputText.value.length
+  const bytes = new TextEncoder().encode(inputText.value).length
+  return `${chars} chars / ${bytes} bytes`
+})
 
 let debounceTimer: ReturnType<typeof setTimeout> | null = null
 
@@ -193,6 +227,7 @@ function copyResult() {
   if (selectedResult.value) {
     navigator.clipboard.writeText(selectedResult.value.decoded)
     copied.value = true
+    showToast(t('auto.copied'), 'success')
     setTimeout(() => copied.value = false, 2000)
   }
 }
@@ -200,13 +235,25 @@ function copyResult() {
 function copyChainResult() {
   navigator.clipboard.writeText(chain.value.final)
   chainCopied.value = true
+  showToast(t('auto.copied'), 'success')
   setTimeout(() => chainCopied.value = false, 2000)
 }
 
 function applyResult() {
   if (selectedResult.value) {
+    // Push current state to history before changing
+    history.value.push(inputText.value)
     inputText.value = selectedResult.value.decoded
     detect()
+  }
+}
+
+function undo() {
+  if (history.value.length > 0) {
+    const prev = history.value.pop()!
+    inputText.value = prev
+    detect()
+    showToast(locale.value === 'en' ? 'Undone' : '已撤销', 'info')
   }
 }
 
@@ -215,6 +262,7 @@ function clearInput() {
   results.value = []
   selectedResult.value = null
   chain.value = { steps: [], final: '' }
+  history.value = []
 }
 
 async function pasteFromClipboard() {
@@ -226,6 +274,43 @@ async function pasteFromClipboard() {
     console.error('Failed to read clipboard')
   }
 }
+
+function handleDrop(e: DragEvent) {
+  isDragging.value = false
+  const files = e.dataTransfer?.files
+  if (!files || files.length === 0) return
+
+  const file = files[0]
+  const reader = new FileReader()
+  reader.onload = (event) => {
+    const content = event.target?.result
+    if (typeof content === 'string') {
+      inputText.value = content
+      detect()
+      showToast(locale.value === 'en' ? `Loaded: ${file.name}` : `已加载: ${file.name}`, 'info')
+    }
+  }
+  reader.readAsText(file)
+}
+
+// Keyboard shortcuts
+function handleKeydown(e: KeyboardEvent) {
+  // Ctrl+Z: undo
+  if ((e.ctrlKey || e.metaKey) && e.key === 'z' && !e.shiftKey) {
+    if (history.value.length > 0) {
+      e.preventDefault()
+      undo()
+    }
+  }
+}
+
+onMounted(() => {
+  document.addEventListener('keydown', handleKeydown)
+})
+
+onUnmounted(() => {
+  document.removeEventListener('keydown', handleKeydown)
+})
 </script>
 
 <style scoped>

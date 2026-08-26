@@ -1,4 +1,5 @@
 import type { Encoder } from '../types'
+import { readabilityScore } from '../helpers'
 
 export const hexEncoder: Encoder = {
   name: 'Hex',
@@ -24,11 +25,7 @@ export const hexEncoder: Encoder = {
     if (!/^[0-9a-fA-F]+$/.test(cleaned)) return 0
     try {
       const decoded = hexEncoder.decode(input)
-      const readable = decoded.split('').filter(c => {
-        const code = c.charCodeAt(0)
-        return code >= 32 && code <= 126
-      }).length
-      return (readable / decoded.length) * 0.75
+      return readabilityScore(decoded) * 0.75
     } catch {
       return 0
     }
@@ -63,11 +60,7 @@ export const asciiEncoder: Encoder = {
     if (parts.some(p => p.length > 3)) return 0
     try {
       const decoded = asciiEncoder.decode(input)
-      const readable = decoded.split('').filter(c => {
-        const code = c.charCodeAt(0)
-        return code >= 32 && code <= 126
-      }).length
-      return (readable / decoded.length) * 0.6
+      return readabilityScore(decoded) * 0.6
     } catch {
       return 0
     }

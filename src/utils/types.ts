@@ -2,12 +2,15 @@ export type EncodingType =
   | 'base64'
   | 'base64url'
   | 'base32'
+  | 'base58'
   | 'hex'
+  | 'hex-prefix'
   | 'ascii'
   | 'url'
   | 'binary'
   | 'octal'
   | 'rot13'
+  | 'rot47'
   | 'caesar'
   | 'atbash'
   | 'vigenere'
@@ -75,3 +78,13 @@ export interface EncodingOption {
   options?: { value: string; label: string }[]
   default?: string
 }
+
+/** Common detection thresholds */
+export const DETECTION = {
+  MIN: 0.1,
+  LOW: 0.3,
+  MEDIUM: 0.5,
+  HIGH: 0.7,
+  VERY_HIGH: 0.8,
+  CHAIN_MIN: 0.3,
+} as const

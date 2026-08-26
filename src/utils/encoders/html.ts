@@ -87,6 +87,10 @@ export const punycodeEncoder: Encoder = {
   type: 'punycode',
   category: 'Geek',
   encode(input: string): string {
+    // Punycode is used for internationalized domain names (IDN)
+    // Full implementation requires the punycode algorithm
+    // For now, detect-only: if input contains xn-- prefix, it's punycode
+    if (input.includes('xn--')) return input
     try {
       const url = new URL(`https://${input}`)
       return url.hostname
@@ -95,6 +99,8 @@ export const punycodeEncoder: Encoder = {
     }
   },
   decode(input: string): string {
+    // Full punycode decoding requires the algorithm
+    // For now, detect and display the domain
     try {
       const url = new URL(`https://${input}`)
       return url.hostname

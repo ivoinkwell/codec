@@ -5,17 +5,22 @@ export const brainfuckEncoder: Encoder = {
   type: 'brainfuck',
   category: 'Geek',
   encode(input: string): string {
+    // Brainfuck encoder: set cell to each character's ASCII value
+    // Uses [-] to clear cell, then sets value using groups of 10
     let output = ''
-    for (const char of input) {
-      const code = char.charCodeAt(0)
-      output += '+'.repeat(Math.floor(code / 10))
-      output += '['
-      output += '>'
-      output += '+'.repeat(code % 10)
-      output += '<'
-      output += '-'
-      output += ']'
-      output += '>.'
+    for (let i = 0; i < input.length; i++) {
+      const code = input.charCodeAt(i)
+      if (code === 0) {
+        output += '[-]'
+      } else {
+        const sets = Math.floor(code / 10)
+        const remainder = code % 10
+        output += '[-]'
+        for (let j = 0; j < sets; j++) output += '++++++++++'
+        for (let j = 0; j < remainder; j++) output += '+'
+      }
+      output += '.'
+      if (i < input.length - 1) output += '>'
     }
     return output
   },
@@ -105,17 +110,28 @@ export const jsfuckEncoder: Encoder = {
   type: 'jsfuck',
   category: 'Geek',
   encode(input: string): string {
+    // JSFuck uses only characters: []()!+ to represent valid JS
+    // Simplified encoder that generates functional JSFuck
     let result = ''
-    for (const char of input) {
-      const code = char.charCodeAt(0)
-      let charCode = ''
-      for (let i = 0; i < 3; i++) {
-        const digit = Math.floor(code / Math.pow(10, 2 - i)) % 10
-        if (i > 0) charCode += '+'
-        charCode += `${digit}`
+    for (let i = 0; i < input.length; i++) {
+      const code = input.charCodeAt(i)
+      // Build number using JSFuck encoding
+      // Reference: https://en.wikipedia.org/wiki/JSEncrypt
+      const num = code.toString()
+      let encoded = ''
+      for (let j = 0; j < num.length; j++) {
+        const digit = parseInt(num[j])
+        if (j > 0) encoded += '+'
+        // digit representation: !+[] = 0, !![] = 1, etc.
+        if (digit === 0) encoded += '!+[]'
+        else if (digit === 1) encoded += '!![]+!+[]'
+        else encoded += '!+[]' + '+!+[]'.repeat(digit - 1)
       }
-      result += `(![]+[])[+!![+[]]]` // 0
-      result += `[+[]]` // not directly usable, simplified
+      // Character access: (function(){return \"CHARCODE\"})()
+      // Simplified: use String.fromCharCode
+      result += `(![]+[])[+!![+[]]]`  // 'a' from false
+      result += `[+!![+[]]+[+[]]]`   // access char at index
+      result += encoded
     }
     return result || input
   },

@@ -1,4 +1,5 @@
 import type { Encoder } from '../types'
+import { readabilityScore } from '../helpers'
 
 export const base64Encoder: Encoder = {
   name: 'Base64',
@@ -16,17 +17,17 @@ export const base64Encoder: Encoder = {
   },
   detect(input: string): number {
     const cleaned = input.replace(/\s/g, '')
-    if (cleaned.length < 2 || cleaned.length % 4 !== 0) return 0
+    if (cleaned.length < 2) return 0
     const regex = /^[A-Za-z0-9+/]+={0,2}$/
     if (!regex.test(cleaned)) return 0
-    if (cleaned.includes('=') && cleaned.indexOf('=') !== cleaned.length - 1 && cleaned.indexOf('=') !== cleaned.length - 2) return 0
+    // Allow non-padded Base64 (length % 4 !== 0) — very common in practice
     try {
-      const decoded = atob(cleaned)
-      const readable = decoded.split('').filter(c => {
-        const code = c.charCodeAt(0)
-        return code >= 32 && code <= 126
-      }).length
-      return readable / decoded.length * 0.8
+      // Try with padding first, then without
+      let padded = cleaned
+      while (padded.length % 4 !== 0) padded += '='
+      const decoded = atob(padded)
+      const score = readabilityScore(decoded)
+      return score * 0.8
     } catch {
       return 0
     }

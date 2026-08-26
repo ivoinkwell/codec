@@ -84,6 +84,26 @@ export const jwtEncoder: Encoder = {
   category: 'CTF',
   encode(input: string): string {
     try {
+      // Accept JSON string as payload
+      let payload: any
+      try {
+        payload = JSON.parse(input)
+      } catch {
+        payload = { data: input }
+      }
+      const header = { alg: 'HS256', typ: 'JWT' }
+      const base64url = (obj: any) => btoa(JSON.stringify(obj))
+        .replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '')
+      const h = base64url(header)
+      const p = base64url(payload)
+      const signature = 'signature-placeholder'
+      return `${h}.${p}.${signature}`
+    } catch {
+      throw new Error('Invalid input for JWT encoding')
+    }
+  },
+  decode(input: string): string {
+    try {
       const parts = input.split('.')
       if (parts.length !== 3) throw new Error('Invalid JWT')
       const header = JSON.parse(atob(parts[0].replace(/-/g, '+').replace(/_/g, '/')))
@@ -92,9 +112,6 @@ export const jwtEncoder: Encoder = {
     } catch {
       throw new Error('Invalid JWT format')
     }
-  },
-  decode(input: string): string {
-    return jwtEncoder.encode(input)
   },
   detect(input: string): number {
     if (input.length < 20) return 0
@@ -130,10 +147,12 @@ export const kaomojiEncoder: Encoder = {
     }
     return input.toUpperCase().split('').map(c => kaomojiMap[c] || c).join(' ')
   },
-  decode(input: string): string {
-    return input
+  decode(_input: string): string {
+    // Kaomoji is a one-way encoding (visual representation)
+    return '(Kaomoji is a one-way visual encoding — cannot be reversed)'
   },
   detect(_input: string): number {
+    // Kaomoji is encode-only; never auto-detect
     return 0
   }
 }

@@ -12,14 +12,15 @@ import { brainfuckEncoder, ookEncoder, jsfuckEncoder, uuencodeEncoder } from './
 import { dnaEncoder, emojiEncoder, jwtEncoder, kaomojiEncoder } from './ctf'
 import { htmlEncoder, unicodeEncoder, quotedPrintableEncoder, punycodeEncoder } from './html'
 import { hashDetectors } from './hash'
+import { base58Encoder, rot47Encoder, crc32Encoder, hexPrefixEncoder } from './extended'
 
 export const allEncoders: Encoder[] = [
   // Base
   base64Encoder, base64UrlEncoder, base32Encoder, hexEncoder, asciiEncoder,
-  urlEncoder, binaryEncoder, octalEncoder,
+  urlEncoder, binaryEncoder, octalEncoder, base58Encoder, hexPrefixEncoder,
   // Classical
   rot13Encoder, caesarEncoder, atbashEncoder, vigenereEncoder,
-  railfenceEncoder, affineEncoder, polybiusEncoder, bifidEncoder,
+  railfenceEncoder, affineEncoder, polybiusEncoder, bifidEncoder, rot47Encoder,
   // Special
   morseEncoder, natoEncoder, tapEncoder, brailleEncoder,
   // Geek
@@ -27,8 +28,8 @@ export const allEncoders: Encoder[] = [
   htmlEncoder, unicodeEncoder, quotedPrintableEncoder, punycodeEncoder,
   // CTF
   dnaEncoder, emojiEncoder, jwtEncoder, kaomojiEncoder,
-  // Hash (detection only)
-  ...hashDetectors
+  // Hash (detection only + CRC32 compute)
+  crc32Encoder, ...hashDetectors
 ]
 
 export const encoderMap = new Map<string, Encoder>(
@@ -55,5 +56,6 @@ export {
   brainfuckEncoder, ookEncoder, jsfuckEncoder, uuencodeEncoder,
   htmlEncoder, unicodeEncoder, quotedPrintableEncoder, punycodeEncoder,
   dnaEncoder, emojiEncoder, jwtEncoder, kaomojiEncoder,
-  hashDetectors
+  hashDetectors,
+  base58Encoder, rot47Encoder, crc32Encoder, hexPrefixEncoder
 }

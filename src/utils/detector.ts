@@ -1,5 +1,11 @@
 import { allEncoders, encoderMap } from './encoders'
-import type { EncodingResult, EncodingChain, EncodingStep } from './types'
+import type { EncodingResult, EncodingChain, EncodingStep, Encoder } from './types'
+
+const DEBUG = false
+
+function debugLog(...args: any[]) {
+  if (DEBUG) console.log('[Codec]', ...args)
+}
 
 export function detectEncodings(input: string): EncodingResult[] {
   if (!input || input.trim().length === 0) return []
@@ -9,6 +15,7 @@ export function detectEncodings(input: string): EncodingResult[] {
   for (const encoder of allEncoders) {
     try {
       const confidence = encoder.detect(input)
+      debugLog(`${encoder.type}: confidence=${confidence.toFixed(2)}`)
       if (confidence > 0.1) {
         const decoded = encoder.decode(input)
         if (decoded && decoded !== input) {
@@ -20,7 +27,8 @@ export function detectEncodings(input: string): EncodingResult[] {
           })
         }
       }
-    } catch {
+    } catch (e) {
+      debugLog(`${encoder.type}: decode failed`, e)
       continue
     }
   }
@@ -72,17 +80,21 @@ export function analyzeChain(input: string, maxDepth: number = 5): EncodingChain
   }
 }
 
-export function getEncoderInfo(type: string) {
+export function getEncoderInfo(type: string): Encoder | undefined {
   return encoderMap.get(type)
 }
 
-export function getAllCategories(): Record<string, { name: string; type: string }[]> {
-  const categories: Record<string, { name: string; type: string }[]> = {}
+/**
+ * Get all encoders grouped by category.
+ * Returns a map of category name -> array of Encoder objects.
+ */
+export function getAllCategories(): Record<string, Encoder[]> {
+  const categories: Record<string, Encoder[]> = {}
   for (const encoder of allEncoders) {
     if (!categories[encoder.category]) {
       categories[encoder.category] = []
     }
-    categories[encoder.category].push({ name: encoder.name, type: encoder.type })
+    categories[encoder.category].push(encoder)
   }
   return categories
 }
